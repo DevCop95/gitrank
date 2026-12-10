@@ -20,15 +20,17 @@ export function filterDevelopers(developers, { searchTerm = '', language = '' } 
 }
 
 const SORTERS = {
+  rank: (a, b) => (a.rank || 0) - (b.rank || 0),
   contributions: (a, b) => (b.live_contributions ?? -1) - (a.live_contributions ?? -1),
   commits: (a, b) => (b.estimated_commits || 0) - (a.estimated_commits || 0),
   stars: (a, b) => (b.stars_received || 0) - (a.stars_received || 0),
   followers: (a, b) => (b.followers || 0) - (a.followers || 0),
-  repos: (a, b) => (b.public_repos || 0) - (a.public_repos || 0),
-  rank: (a, b) => (a.rank || 0) - (b.rank || 0)
+  repos: (a, b) => (b.public_repos || 0) - (a.public_repos || 0)
 };
+
+export const SORT_KEYS = Object.keys(SORTERS);
 
 /** Returns a sorted copy; unknown sort keys fall back to rank. */
 export function sortDevelopers(developers, sortBy = 'rank') {
-  return [...developers].sort(SORTERS[sortBy] || SORTERS.rank);
+  return [...developers].sort(SORT_KEYS.includes(sortBy) ? SORTERS[sortBy] : SORTERS.rank);
 }

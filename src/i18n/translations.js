@@ -10,7 +10,9 @@ export const translations = {
     'leaderboard.saved': 'Saved Developers ({n})',
     'leaderboard.stack': 'Stack: {lang}',
     'leaderboard.subtitle': 'Ranked by public commits over the last year.',
-    'leaderboard.showing': 'Showing: {n} developers',
+    'leaderboard.showing': '{n} of {total} profiles',
+    'leaderboard.originalRank': 'The numbers show each profile’s original rank.',
+    'leaderboard.resetView': 'Reset View',
 
     'watchlist.title': 'Saved Developers Watchlist',
     'watchlist.showing': 'Showing {n} saved developer profiles',
@@ -216,7 +218,9 @@ export const translations = {
     'leaderboard.saved': 'Desarrolladores guardados ({n})',
     'leaderboard.stack': 'Stack: {lang}',
     'leaderboard.subtitle': 'Ranking por commits públicos del último año.',
-    'leaderboard.showing': 'Mostrando: {n} desarrolladores',
+    'leaderboard.showing': '{n} de {total} perfiles',
+    'leaderboard.originalRank': 'Los números indican el puesto de cada perfil en el ranking original.',
+    'leaderboard.resetView': 'Restablecer vista',
 
     'watchlist.title': 'Lista de desarrolladores guardados',
     'watchlist.showing': 'Mostrando {n} perfiles guardados',

@@ -1,10 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { Search, LayoutGrid, List, Github, Menu, X, Sun, Moon, Bookmark, Download, FileSpreadsheet, FileCode } from 'lucide-react';
 import { useDismiss } from '../utils/useDismiss';
+import { SORT_KEYS } from '../utils/filterDevelopers';
 import { useI18n } from '../i18n/I18nContext';
 import { LANGUAGES } from '../i18n/translations';
-
-const SORT_KEYS = ['rank', 'contributions', 'commits', 'stars', 'followers', 'repos'];
 
 function LanguageToggle({ className = '' }) {
   const { lang, setLang, t } = useI18n();

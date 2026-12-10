@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const file = process.argv[2] || 'public/data/committers.json';
 const MIN_COUNTRIES = 10;
+const RANKING_SIZE = 30;
 
 function fail(message) {
   console.error(`Dataset check failed: ${message}`);
@@ -27,10 +28,22 @@ if (!countries.World) fail('missing "World" entry');
 
 let developers = 0;
 for (const code of codes) {
-  const list = countries[code].top_developers;
+  const country = countries[code];
+  const list = country?.top_developers;
   if (!Array.isArray(list)) fail(`${code}: "top_developers" is not a list`);
-  for (const dev of list) {
-    if (!dev.login || typeof dev.rank !== 'number') fail(`${code}: developer without login/rank`);
+  if (list.length !== RANKING_SIZE || country.count !== list.length) {
+    fail(`${code}: expected ${RANKING_SIZE} profiles and a matching count`);
+  }
+  const logins = new Set();
+  for (const [index, dev] of list.entries()) {
+    if (typeof dev?.login !== 'string' || !dev.login) fail(`${code}: developer without login`);
+    const expectedRank = index + 1;
+    if (dev.rank !== expectedRank) {
+      fail(`${code}/${dev.login}: expected rank ${expectedRank}, got ${dev.rank}`);
+    }
+    const login = dev.login.toLowerCase();
+    if (logins.has(login)) fail(`${code}: duplicate login ${dev.login}`);
+    logins.add(login);
   }
   developers += list.length;
 }

@@ -158,8 +158,39 @@ describe('App', () => {
     expect(screen.getByText('Alice Núñez')).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'es' })[0]);
-    expect(screen.getByText('Mostrando: 1 desarrolladores')).toBeTruthy();
+    expect(screen.getByText('1 de 2 perfiles')).toBeTruthy();
     expect(document.documentElement.lang).toBe('es');
+  });
+
+  it('explains rank gaps when filtering and restores the full country ranking', async () => {
+    const country = dataset.countries.Colombia;
+    const [alice, bob] = country.top_developers;
+    const rankedDevelopers = [
+      { ...alice, bio: 'Maintains the project' },
+      bob,
+      { ...bob, rank: 3, login: 'cara', name: 'Cara' },
+      { ...bob, rank: 4, login: 'dan', name: 'Dan' },
+      { ...bob, rank: 5, login: 'eva', name: 'Eva', bio: 'Reviews the code' }
+    ];
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ...dataset, countries: { ...dataset.countries, Colombia: { ...country, top_developers: rankedDevelopers } } })
+    });
+    window.history.replaceState({}, '', '/?search=the&sort=stars');
+    renderWithI18n(<App />);
+
+    expect(await screen.findByText('2 of 5 profiles')).toBeTruthy();
+    expect(screen.getByText('The numbers show each profile’s original rank.')).toBeTruthy();
+    expect(screen.getByText('#1')).toBeTruthy();
+    expect(screen.getByText('#5')).toBeTruthy();
+    expect(screen.queryByText('#2')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset View' }));
+
+    expect(await screen.findByText('5 of 5 profiles')).toBeTruthy();
+    expect(screen.getByText('#2')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Leaderboard: Colombia' })).toBeTruthy();
+    expect(window.location.search).toBe('');
   });
 
   it('shows the error state and retries', async () => {

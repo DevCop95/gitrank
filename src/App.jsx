@@ -13,17 +13,18 @@ import LoadingSkeleton from './components/LoadingSkeleton';
 import Toast from './components/Toast';
 import { useFavorites } from './utils/useFavorites';
 import { exportToCSV, exportToJSON } from './utils/exportData';
-import { filterDevelopers, sortDevelopers } from './utils/filterDevelopers';
+import { filterDevelopers, sortDevelopers, SORT_KEYS } from './utils/filterDevelopers';
 import { useI18n } from './i18n/I18nContext';
 import { Trophy, Activity, Search, AlertCircle } from 'lucide-react';
 
 function readInitialParams() {
   const searchParams = new URLSearchParams(window.location.search);
+  const sort = searchParams.get('sort');
   return {
     country: searchParams.get('country') || 'Colombia',
     search: searchParams.get('search') || searchParams.get('q') || '',
     view: searchParams.get('view') || 'grid',
-    sort: searchParams.get('sort') || 'rank',
+    sort: SORT_KEYS.includes(sort) ? sort : 'rank',
     lang: searchParams.get('lang') || '',
     favoritesOnly: searchParams.get('favorites') === 'true' || searchParams.get('tab') === 'favorites',
     devLogin: searchParams.get('dev') || ''
@@ -238,6 +239,7 @@ export default function App() {
     () => sortDevelopers(filterDevelopers(rawDevelopers, { searchTerm: deferredSearch, language: selectedLanguage }), sortBy),
     [rawDevelopers, deferredSearch, selectedLanguage, sortBy]
   );
+  const hasCustomRankingView = Boolean(deferredSearch.trim() || selectedLanguage || sortBy !== 'rank');
 
   // Compare handlers
   const isCompared = useCallback((login) => {
@@ -299,6 +301,12 @@ export default function App() {
     setSelectedCountry(country);
     setSelectedLanguage('');
   }, []);
+
+  const resetRankingView = () => {
+    setSearchTerm('');
+    setSelectedLanguage('');
+    setSortBy('rank');
+  };
 
   const emptyMessage = isFavoritesOnly
     ? t('empty.favorites')
@@ -400,12 +408,29 @@ export default function App() {
               <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                 {t('leaderboard.subtitle')}
               </p>
+              {!loading && !loadError && hasCustomRankingView && (
+                <div className="mt-2 space-y-0.5 text-xs text-neutral-600 dark:text-neutral-400">
+                  {sortBy !== 'rank' && <p className="font-semibold">{t(`nav.sort.${sortBy}`)}</p>}
+                  <p>{t('leaderboard.originalRank')}</p>
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="self-stretch md:self-auto flex items-center gap-2 text-xs font-mono bg-neutral-100 dark:bg-neutral-800 px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 font-semibold text-neutral-800 dark:text-neutral-200">
-            <Activity className="w-3.5 h-3.5 text-neutral-500" />
-            <span>{t('leaderboard.showing', { n: sortedDevelopers.length })}</span>
+          <div className="self-stretch md:self-auto flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2 text-xs font-mono bg-neutral-100 dark:bg-neutral-800 px-3.5 py-2 rounded-xl border border-neutral-200 dark:border-neutral-700 font-semibold text-neutral-800 dark:text-neutral-200">
+              <Activity className="w-3.5 h-3.5 shrink-0 text-neutral-500" />
+              <span>{t('leaderboard.showing', { n: sortedDevelopers.length, total: rawDevelopers.length })}</span>
+            </div>
+            {!loading && !loadError && hasCustomRankingView && (
+              <button
+                type="button"
+                onClick={resetRankingView}
+                className="min-h-9 px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+              >
+                {t('leaderboard.resetView')}
+              </button>
+            )}
           </div>
         </div>
 
@@ -473,8 +498,7 @@ export default function App() {
             </p>
             <button
               onClick={() => {
-                setSearchTerm('');
-                setSelectedLanguage('');
+                resetRankingView();
                 setIsFavoritesOnly(false);
                 setSelectedCountry('Colombia');
               }}
