@@ -11,7 +11,7 @@
 </p>
 
 > **[HIGH-PRECISION] [GLOBAL-LEADERBOARD] [OPEN-SOURCE]**  
-> Top 30 most active open-source developers worldwide and across 73+ countries with 100% real live profile metrics and updated contribution graph stats.
+> A top 30 for each supported country and a combined worldwide ranking, with GitHub profile metrics and contribution graph totals.
 
 ---
 
@@ -20,7 +20,7 @@
 GitTop **v1.0** delivers a high-precision, real-time leaderboard platform for tracking open-source contributions globally.
 
 ### Key Highlights of Release v1.0
-- **⚡ Real-Time Multithreaded Engine**: Scrapes exact live contribution graph totals and profile stats directly from GitHub profiles without API rate-limit bottlenecks.
+- **⚡ Multithreaded Engine**: Reads GitHub contribution graphs and fetches profile and repository metrics through the GitHub API.
 - **🌍 73+ Country & Regional Filters**: Quick access pill bar + search-enabled drawer supporting ISO codes (`[CO]`, `[GLOBAL]`, `[US]`, etc.).
 - **📊 Responsive Views & Heatmaps**: Interactive Grid and Table layout options with 52-week activity heatmap preview and direct profile modals.
 - **🤖 Automated 12-Hour Sync**: GitHub Actions scheduled background sync updating 20-country rotating batches seamlessly.
@@ -28,7 +28,8 @@ GitTop **v1.0** delivers a high-precision, real-time leaderboard platform for tr
 - **🌐 Bilingual UI (EN / ES)**: Language toggle in the header; defaults to the browser language and is remembered. Country search understands Spanish names and ignores accents.
 - **📱 Mobile-first popups**: Every dropdown/menu closes when you tap outside (pointer events, so it also works on iOS), with `Esc` and keyboard navigation (arrow keys, focus trap in dialogs).
 - **🔎 Smarter search**: Accent-insensitive developer search across name, login, bio, location and company.
-- **🖼️ Per-developer share previews**: The share button copies `…/gitrank/share/<login>/`, a static page whose preview card (avatar, name, rank in country, contributions/commits/stars/followers) is generated at deploy time, so each shared link shows that developer on WhatsApp, X, LinkedIn, Slack, etc.
+- **🖼️ Per-developer share previews**: The share button copies `…/gitrank/share/<login>/`. Each deploy refreshes the profile HTML, the social metadata, and the preview card from the latest dataset. The card gets a new image URL when its JPEG changes. Chat apps may keep a cached preview until they fetch the page again.
+- **🔎 Search indexing**: Profile pages display their data without JavaScript and link to the interactive ranking. The build lists their canonical URLs in `sitemap.xml` alongside the homepage.
 
 ---
 
@@ -58,8 +59,8 @@ GitTop **v1.0** delivers a high-precision, real-time leaderboard platform for tr
 
 ## Key Features
 
-- **[REAL-DATA] Live Profile & Contribution Sync**: Contrasts candidate listings from `committers.top` with exact live contribution graph totals scraped directly from `https://github.com/users/{username}/contributions` and live profile HTML (`github.com/{username}`).
-- **[METRICS] Verified Metrics**: Zero artificial multipliers or mock estimates. Directly extracts real follower counts, public repository numbers, stargazers received, bios, avatars, and primary programming languages.
+- **[REAL-DATA] Profile & Contribution Sync**: Reads the last-year contribution total from the GitHub profile calendar. GitHub can include private activity when the profile owner chooses to display it.
+- **[METRICS] Ranking and profile data**: The default rank uses public commits from the last year in the `committers.top` snapshot. Worldwide considers all stored country profiles and counts each login once. Stars come from public repositories owned by the user, excluding forks. Languages are inferred from the 100 highest-starred repositories in that same set.
 - **[GLOBAL-COVERAGE] 73 Countries & Regional Tabs**: Filter developers by country or region (*Worldwide/Global*, *LATAM*, *North America*, *Europe*, *Asia & Oceania*, *Africa*).
 - **[AUTOMATED] Rotating 12-Hour Sync**: GitHub Actions updates an interleaved batch of up to 20 countries every 12 hours, completing all countries in four runs without exhausting API quotas.
 - **[PROFILES] Interactive Profile Modal**: Inspect 52-week contribution heatmaps, primary stack languages, company, location, and verified GitHub profile links.
@@ -92,7 +93,7 @@ GitTop supports **73 countries** with ISO code pills:
 graph LR
     A[committers.top] -->|1. Extract Candidates| B[Python Multithreaded Engine]
     B -->|2. Scrape Live Graph| C[github.com/users/username/contributions]
-    B -->|3. Scrape Profile HTML| D[github.com/username]
+    B -->|3. Fetch Profile and Repository Metrics| D[GitHub REST and GraphQL APIs]
     C -->|Updated Contribution Total| E[public/data/committers.json]
     D -->|Real Followers, Repos, Stars, Stack| E
     E -->|Rotating 20-country batches| F[React + Vite Web App]

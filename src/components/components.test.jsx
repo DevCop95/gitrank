@@ -3,7 +3,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { I18nProvider } from '../i18n/I18nContext';
 import { useDismiss } from '../utils/useDismiss';
+import CountryAnalytics from './CountryAnalytics';
 import CountrySelector from './CountrySelector';
+import DeveloperCompareModal from './DeveloperCompareModal';
 import App from '../App';
 
 const renderWithI18n = (ui, lang = 'en') => render(<I18nProvider initialLang={lang}>{ui}</I18nProvider>);
@@ -92,6 +94,28 @@ describe('CountrySelector', () => {
   });
 });
 
+describe('Contribution metrics', () => {
+  const alice = { login: 'alice', live_contributions: 0, estimated_commits: 15 };
+  const bob = { login: 'bob', live_contributions: 0, estimated_commits: 20 };
+
+  it('keeps annual contributions separate in the country totals', () => {
+    renderWithI18n(<CountryAnalytics developers={[alice, bob]} />);
+
+    const totals = screen.getByText('Total Contributions').parentElement.parentElement;
+    expect(within(totals).getByText('0')).toBeTruthy();
+    expect(screen.getByText('35')).toBeTruthy();
+    expect(screen.getByText('Public commits in the last year')).toBeTruthy();
+  });
+
+  it('leaves the comparison bar empty when both contribution counts are zero', () => {
+    renderWithI18n(<DeveloperCompareModal devA={alice} devB={bob} onClose={() => {}} />);
+
+    const row = screen.getByText('Contributions (Last Year)').parentElement.parentElement.parentElement;
+    expect(within(row).getAllByText('0')).toHaveLength(2);
+    expect([...row.querySelectorAll('[style]')].map((bar) => bar.style.width)).toEqual(['0%', '0%']);
+  });
+});
+
 const dataset = {
   last_updated: new Date().toISOString(),
   countries: {
@@ -152,7 +176,9 @@ describe('App', () => {
     renderWithI18n(<App />);
     await screen.findByText('Alice Núñez');
 
-    fireEvent.click(screen.getAllByRole('button', { name: /View statistics for Alice/ })[0]);
+    const profile = screen.getByRole('link', { name: /View statistics for Alice/ });
+    expect(new URL(profile.href).pathname).toBe('/share/alice/');
+    fireEvent.click(profile);
     expect(screen.getByRole('dialog')).toBeTruthy();
 
     fireEvent.keyDown(window, { key: 'Escape' });

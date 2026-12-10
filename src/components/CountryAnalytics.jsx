@@ -43,13 +43,17 @@ export default function CountryAnalytics({ developers = [] }) {
     if (totalDevs === 0) return null;
 
     let contributions = 0;
+    let knownContributions = 0;
     let commits = 0;
     let stars = 0;
     let followers = 0;
     const langMap = {};
 
     developers.forEach((dev) => {
-      contributions += dev.live_contributions || dev.estimated_commits || 0;
+      if (dev.live_contributions != null) {
+        contributions += dev.live_contributions;
+        knownContributions += 1;
+      }
       commits += dev.estimated_commits || 0;
       stars += dev.stars_received || 0;
       followers += dev.followers || 0;
@@ -69,7 +73,7 @@ export default function CountryAnalytics({ developers = [] }) {
 
     return {
       totalDevs,
-      contributions,
+      contributions: knownContributions === totalDevs ? contributions : null,
       commits,
       stars,
       avgFollowers: Math.round(followers / totalDevs),
@@ -93,7 +97,7 @@ export default function CountryAnalytics({ developers = [] }) {
         icon={GitCommit}
         label={t('analytics.totalCommits')}
         value={formatNumber(stats.commits)}
-        caption={t('analytics.lifetime')}
+        caption={t('analytics.lastYear')}
       />
       <StatCard
         icon={Star}

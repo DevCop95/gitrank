@@ -50,7 +50,7 @@ export function useFavorites() {
           html_url: dev.html_url,
           country: dev.country,
           rank: dev.rank,
-          live_contributions: dev.live_contributions || dev.estimated_commits,
+          live_contributions: dev.live_contributions,
           estimated_commits: dev.estimated_commits,
           stars_received: dev.stars_received,
           followers: dev.followers,

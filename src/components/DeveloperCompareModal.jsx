@@ -30,11 +30,11 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
     {
       label: t('compare.liveContributions'),
       icon: Activity,
-      valA: devA.live_contributions || devA.estimated_commits || 0,
-      valB: devB.live_contributions || devB.estimated_commits || 0
+      valA: devA.live_contributions,
+      valB: devB.live_contributions
     },
     {
-      label: t('compare.totalCommits'),
+      label: t('compare.publicCommits'),
       icon: GitCommit,
       valA: devA.estimated_commits || 0,
       valB: devB.estimated_commits || 0
@@ -62,6 +62,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
   let scoreA = 0;
   let scoreB = 0;
   metrics.forEach((m) => {
+    if (m.valA == null || m.valB == null) return;
     if (m.valA > m.valB) scoreA += 1;
     else if (m.valB > m.valA) scoreB += 1;
   });
@@ -182,11 +183,12 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
 
             {metrics.map((m) => {
               const Icon = m.icon;
-              const total = (m.valA + m.valB) || 1;
-              const pctA = Math.round((m.valA / total) * 100);
-              const pctB = 100 - pctA;
-              const aWins = m.valA > m.valB;
-              const bWins = m.valB > m.valA;
+              const comparable = m.valA != null && m.valB != null;
+              const total = comparable ? m.valA + m.valB : 0;
+              const pctA = total > 0 ? Math.round((m.valA / total) * 100) : 0;
+              const pctB = total > 0 ? 100 - pctA : 0;
+              const aWins = comparable && m.valA > m.valB;
+              const bWins = comparable && m.valB > m.valA;
 
               return (
                 <div key={m.label} className="bg-white dark:bg-neutral-900 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800">

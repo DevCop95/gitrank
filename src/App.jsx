@@ -369,7 +369,7 @@ export default function App() {
               <Trophy className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white leading-snug">
+              <h1 className="text-base sm:text-lg font-bold text-neutral-900 dark:text-white leading-snug">
                 {isFavoritesOnly ? (
                   <span>{t('leaderboard.saved', { n: sortedDevelopers.length })}</span>
                 ) : (
@@ -380,7 +380,7 @@ export default function App() {
                     {t('leaderboard.stack', { lang: selectedLanguage })}
                   </span>
                 )}
-              </h2>
+              </h1>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">
                 {t('leaderboard.subtitle')}
               </p>

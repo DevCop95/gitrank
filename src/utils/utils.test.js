@@ -48,7 +48,7 @@ describe('filterDevelopers', () => {
 describe('sortDevelopers', () => {
   const devs = [
     { login: 'a', rank: 2, followers: 5, estimated_commits: 10 },
-    { login: 'b', rank: 1, followers: 9, estimated_commits: 5 },
+    { login: 'b', rank: 1, followers: 9, estimated_commits: 5, live_contributions: 0 },
     { login: 'c', rank: 3, followers: 1, live_contributions: 50 }
   ];
 
@@ -60,7 +60,7 @@ describe('sortDevelopers', () => {
 
   it('sorts by metrics descending and falls back to rank for unknown keys', () => {
     expect(sortDevelopers(devs, 'followers').map((d) => d.login)).toEqual(['b', 'a', 'c']);
-    expect(sortDevelopers(devs, 'contributions').map((d) => d.login)).toEqual(['c', 'a', 'b']);
+    expect(sortDevelopers(devs, 'contributions').map((d) => d.login)).toEqual(['c', 'b', 'a']);
     expect(sortDevelopers(devs, 'nope').map((d) => d.login)).toEqual(['b', 'a', 'c']);
   });
 });

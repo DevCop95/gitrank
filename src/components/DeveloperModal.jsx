@@ -31,7 +31,7 @@ export default function DeveloperModal({
     public_repos = 0,
     followers = 0,
     estimated_commits = 0,
-    live_contributions = 0,
+    live_contributions,
     stars_received = 0,
     country = 'Worldwide',
     languages = []
@@ -62,7 +62,6 @@ export default function DeveloperModal({
   const cleanedName = cleanText(name || login);
   const cleanedCompany = cleanText(company);
   const cleanedLocation = cleanText(location);
-  const currentYear = new Date().getFullYear();
 
   // Authentic GitHub Green Contribution Graph
   const realChartUrl = `https://ghchart.rshah.org/2ea043/${login}`;
@@ -257,7 +256,7 @@ export default function DeveloperModal({
                       <Activity className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> {t('metric.contributions')}
                     </span>
                     <strong className="text-sm font-mono text-emerald-600 dark:text-emerald-400 font-bold block mt-1">
-                      {formatNumber(live_contributions || estimated_commits)}
+                      {formatNumber(live_contributions)}
                     </strong>
                   </div>
 
@@ -322,11 +321,8 @@ export default function DeveloperModal({
               <div>
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5">
                   <h3 className="text-[10px] sm:text-xs font-mono uppercase tracking-widest text-neutral-400 dark:text-neutral-500 font-semibold">
-                    {t('modal.activity', { year: currentYear })}
+                    {t('modal.activity')}
                   </h3>
-                  <span className="text-[10px] sm:text-[11px] text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
-                    {t('modal.contributionsCount', { n: formatNumber(live_contributions || estimated_commits) })}
-                  </span>
                 </div>
 
                 <div className="bg-neutral-50 dark:bg-neutral-800/50 p-2 sm:p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 flex justify-center items-center">

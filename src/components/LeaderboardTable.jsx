@@ -49,7 +49,7 @@ const TableRow = React.memo(function TableRow({
     public_repos = 0,
     followers = 0,
     estimated_commits = 0,
-    live_contributions = 0,
+    live_contributions,
     stars_received = 0,
     languages = []
   } = dev;
@@ -133,7 +133,7 @@ const TableRow = React.memo(function TableRow({
       </td>
 
       <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">
-        {formatNumber(live_contributions || estimated_commits)}
+        {formatNumber(live_contributions)}
       </td>
       <td className="py-2.5 px-3 text-right font-mono font-semibold text-neutral-800 dark:text-neutral-200">
         {formatNumber(estimated_commits)}
@@ -214,8 +214,7 @@ const MobileRow = React.memo(function MobileRow({
     name,
     avatar_url,
     html_url = `https://github.com/${dev.login}`,
-    estimated_commits = 0,
-    live_contributions = 0,
+    live_contributions,
     languages = []
   } = dev;
 
@@ -251,7 +250,7 @@ const MobileRow = React.memo(function MobileRow({
         </button>
         <div className="text-right shrink-0">
           <strong className="block font-mono text-sm text-emerald-600 dark:text-emerald-400">
-            {formatNumber(live_contributions || estimated_commits)}
+            {formatNumber(live_contributions)}
           </strong>
           <span className="text-[10px] font-mono uppercase text-neutral-400">{t('metric.contributions')}</span>
         </div>

@@ -15,13 +15,18 @@ ctx = ssl.create_default_context()
 GITHUB_API_URL = "https://api.github.com"
 GITHUB_GRAPHQL_URL = "https://api.github.com/graphql"
 MAX_TRANSIENT_RETRIES = 3
-MAX_REPOSITORY_PAGES = 1
+REPOSITORY_PAGE_SIZE = 100
+CONTRIBUTION_TOTAL = re.compile(
+    r'<h2\b[^>]*\bid="js-contribution-activity-description"[^>]*>\s*'
+    r'(\d{1,3}(?:,\d{3})+|\d+)\s+contributions?\s+in the last year\s*</h2>',
+    re.IGNORECASE,
+)
 
 REPOSITORIES_QUERY = """
-query($login: String!, $cursor: String) {
+query($login: String!, $cursor: String, $pageSize: Int!) {
   user(login: $login) {
     repositories(
-      first: 100
+      first: $pageSize
       after: $cursor
       ownerAffiliations: OWNER
       privacy: PUBLIC
@@ -152,27 +157,6 @@ COMMITTERS_TOP_SLUGS = [
     {"code": "South Africa", "name": "South Africa", "iso": "ZA", "slug": "south_africa"}
 ]
 
-def parse_number(val_str):
-    if not val_str:
-        return 0
-    clean = str(val_str).strip().replace(',', '').replace('&nbsp;', '')
-    if 'k' in clean or 'K' in clean:
-        try:
-            num = float(clean.lower().replace('k', ''))
-            return int(num * 1000)
-        except Exception:
-            return 0
-    if 'm' in clean or 'M' in clean:
-        try:
-            num = float(clean.lower().replace('m', ''))
-            return int(num * 1000000)
-        except Exception:
-            return 0
-    try:
-        return int(clean)
-    except Exception:
-        return 0
-
 def fetch_committers_top_list(slug):
     url = f"https://committers.top/{slug}.html"
     for attempt in range(3):
@@ -188,7 +172,9 @@ def fetch_committers_top_list(slug):
                     if not uname or 'class=' in uname or 'users-list' in uname:
                         continue
                     cm_match = re.search(r'<td>(\d+)</td>', b)
-                    cm = int(cm_match.group(1)) if cm_match else 0
+                    if not cm_match:
+                        continue
+                    cm = int(cm_match.group(1))
 
                     nm_match = re.search(r'<br>\(([^)]+)\)', b)
                     html_nm = nm_match.group(1).strip() if nm_match else uname
@@ -306,29 +292,32 @@ def github_graphql(query, variables):
         time.sleep(2 ** attempt)
 
 
-def scrape_live_contributions_count(username, fallback_commits):
+def scrape_live_contributions_count(username):
     url = f"https://github.com/users/{urllib.parse.quote(username)}/contributions"
     req = urllib.request.Request(url, headers={"User-Agent": "GitTop-Rankings"})
-    try:
-        with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
-            html = resp.read().decode("utf-8", errors="ignore")
-        match = re.search(r'([\d,]+)\s+contributions', html, re.IGNORECASE)
-        if match:
-            count = parse_number(match.group(1))
-            if count > 0 or fallback_commits <= 0:
-                return count
-    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
-        pass
-    return fallback_commits
+    for attempt in range(MAX_TRANSIENT_RETRIES):
+        try:
+            with urllib.request.urlopen(req, context=ctx, timeout=20) as resp:
+                html = resp.read().decode("utf-8", errors="replace")
+            match = CONTRIBUTION_TOTAL.search(html)
+            if match:
+                return int(match.group(1).replace(",", ""))
+            error = RuntimeError("annual total missing from the GitHub contribution graph")
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException) as exc:
+            error = exc
+        if attempt < MAX_TRANSIENT_RETRIES - 1:
+            time.sleep(2 ** attempt)
+    raise RuntimeError(f"Could not read contributions for {username}: {error}") from error
 
 
 def fetch_github_repositories(username):
     repositories = []
     cursor = None
-    for _ in range(MAX_REPOSITORY_PAGES):
+    while True:
         data = github_graphql(REPOSITORIES_QUERY, {
             "login": username,
-            "cursor": cursor
+            "cursor": cursor,
+            "pageSize": REPOSITORY_PAGE_SIZE,
         })
         user = data.get("user")
         if not user:
@@ -342,9 +331,15 @@ def fetch_github_repositories(username):
                 if repository.get("primaryLanguage") else None
             )
         } for repository in connection["nodes"])
-        if not connection["pageInfo"]["hasNextPage"]:
+        # The results are sorted by stars, so later pages cannot add to the total after the first zero.
+        if not connection["pageInfo"]["hasNextPage"] or (
+            repositories and repositories[-1]["stargazers_count"] == 0
+        ):
             break
-        cursor = connection["pageInfo"]["endCursor"]
+        next_cursor = connection["pageInfo"]["endCursor"]
+        if not next_cursor or next_cursor == cursor:
+            raise RuntimeError(f"GitHub repository pagination did not advance for {username}")
+        cursor = next_cursor
     return repositories
 
 
@@ -363,11 +358,11 @@ def fetch_github_profile(item, country_name):
 
     profile, _ = github_api_get(f"/users/{urllib.parse.quote(username)}")
     repositories = fetch_github_repositories(profile["login"])
-    live_contributions = scrape_live_contributions_count(profile["login"], item["commits"])
+    live_contributions = scrape_live_contributions_count(profile["login"])
 
     language_counts = Counter(
         repo.get("language")
-        for repo in repositories
+        for repo in repositories[:REPOSITORY_PAGE_SIZE]
         if repo.get("language")
     )
     languages = [name for name, _ in language_counts.most_common(3)] or ["OpenSource"]
@@ -504,7 +499,7 @@ def build_global_country(countries):
     candidates = []
     for code, country in countries.items():
         if code != "World":
-            candidates.extend(dict(developer) for developer in country["top_developers"][:10])
+            candidates.extend(country["top_developers"])
 
     candidates.sort(key=lambda developer: developer["estimated_commits"], reverse=True)
     unique_global = []
@@ -513,7 +508,7 @@ def build_global_country(countries):
         login = developer["login"].lower()
         if login not in seen:
             seen.add(login)
-            unique_global.append(developer)
+            unique_global.append(dict(developer))
         if len(unique_global) >= 30:
             break
 
@@ -539,7 +534,7 @@ def process_country(c):
 
     country_devs = fetch_github_profiles(targets, name, target_count=30)
 
-    # Sort strictly by Commits descending (or Live Contributions) and assign rank 1..N
+    # Keep the source ranking based on public commits over the last year.
     country_devs.sort(key=lambda x: x["estimated_commits"], reverse=True)
     for idx, dev in enumerate(country_devs, 1):
         dev["rank"] = idx

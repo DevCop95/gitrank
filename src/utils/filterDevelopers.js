@@ -19,10 +19,8 @@ export function filterDevelopers(developers, { searchTerm = '', language = '' } 
   });
 }
 
-const contributionsOf = (dev) => dev.live_contributions || dev.estimated_commits || 0;
-
 const SORTERS = {
-  contributions: (a, b) => contributionsOf(b) - contributionsOf(a),
+  contributions: (a, b) => (b.live_contributions ?? -1) - (a.live_contributions ?? -1),
   commits: (a, b) => (b.estimated_commits || 0) - (a.estimated_commits || 0),
   stars: (a, b) => (b.stars_received || 0) - (a.stars_received || 0),
   followers: (a, b) => (b.followers || 0) - (a.followers || 0),

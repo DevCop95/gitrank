@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from build_fast_multithreaded_real_stats import (
     REPOSITORIES_QUERY,
+    build_global_country,
     dump_dataset,
     fetch_github_repositories,
     get_country_rotation,
@@ -70,7 +71,7 @@ class CountryRotationTests(unittest.TestCase):
         self.assertFalse(cycle_completed)
 
     @patch("build_fast_multithreaded_real_stats.github_graphql")
-    def test_repository_metrics_limit_graphql_pagination(self, graphql):
+    def test_repository_metrics_paginate_until_stars_are_zero(self, graphql):
         graphql.side_effect = [
             {
                 "user": {
@@ -87,12 +88,11 @@ class CountryRotationTests(unittest.TestCase):
             {
                 "user": {
                     "repositories": {
-                        "nodes": [{
-                            "isFork": True,
-                            "stargazerCount": 3,
-                            "primaryLanguage": None,
-                        }],
-                        "pageInfo": {"hasNextPage": False, "endCursor": None},
+                        "nodes": [
+                            {"isFork": False, "stargazerCount": 3, "primaryLanguage": None},
+                            {"isFork": False, "stargazerCount": 0, "primaryLanguage": None},
+                        ],
+                        "pageInfo": {"hasNextPage": True, "endCursor": "after-zero"},
                     }
                 }
             },
@@ -102,10 +102,13 @@ class CountryRotationTests(unittest.TestCase):
 
         self.assertEqual(
             repositories,
-            [{"fork": False, "stargazers_count": 8, "language": "Python"}],
+            [
+                {"fork": False, "stargazers_count": 8, "language": "Python"},
+                {"fork": False, "stargazers_count": 3, "language": None},
+                {"fork": False, "stargazers_count": 0, "language": None},
+            ],
         )
-        self.assertEqual(graphql.call_count, 1)
-        self.assertEqual(graphql.call_args_list[0].args[1]["cursor"], None)
+        self.assertEqual([call.args[1]["cursor"] for call in graphql.call_args_list], [None, "next"])
 
     def test_graphql_rate_limit_aborts_without_sleeping_until_reset(self):
         response = io.BytesIO(json.dumps({
@@ -157,13 +160,35 @@ class ScraperRegressionTests(unittest.TestCase):
         self.assertIn("isFork: false", REPOSITORIES_QUERY)
         self.assertIn("field: STARGAZERS", REPOSITORIES_QUERY)
 
-    def test_zero_live_contributions_falls_back_to_commits(self):
-        html_resp = io.BytesIO(b"<h2>0 contributions in the last year</h2>")
-        with patch(
-            "build_fast_multithreaded_real_stats.urllib.request.urlopen",
-            return_value=html_resp,
-        ):
-            self.assertEqual(scrape_live_contributions_count("example", 6158), 6158)
+    @patch("build_fast_multithreaded_real_stats.urllib.request.urlopen")
+    def test_reads_only_the_annual_graph_total(self, urlopen):
+        for label, expected in [("0 contributions", 0), ("1 contribution", 1), ("12,345 contributions", 12345)]:
+            with self.subTest(label=label):
+                urlopen.return_value = io.BytesIO((
+                    '<tool-tip>750 contributions on a day</tool-tip>'
+                    f'<h2 tabindex="-1" id="js-contribution-activity-description">\n{label}\n in the last year\n</h2>'
+                ).encode())
+                self.assertEqual(scrape_live_contributions_count("example"), expected)
+
+    @patch("build_fast_multithreaded_real_stats.time.sleep")
+    @patch("build_fast_multithreaded_real_stats.urllib.request.urlopen")
+    def test_missing_annual_heading_does_not_become_a_count(self, urlopen, _sleep):
+        urlopen.side_effect = lambda *args, **kwargs: io.BytesIO(b"<tool-tip>42 contributions</tool-tip>")
+        with self.assertRaisesRegex(RuntimeError, "annual total missing"):
+            scrape_live_contributions_count("example")
+
+    def test_world_includes_each_country_past_its_tenth_rank(self):
+        first = [
+            {"login": f"user-{rank}", "rank": rank, "estimated_commits": 100 - rank}
+            for rank in range(1, 31)
+        ]
+        second = [{"login": "USER-1", "rank": 1, "estimated_commits": 100}]
+        world = build_global_country({"A": {"top_developers": first}, "B": {"top_developers": second}})
+
+        self.assertEqual(world["count"], 30)
+        self.assertEqual(world["top_developers"][0]["login"], "USER-1")
+        self.assertEqual(world["top_developers"][-1]["rank"], 30)
+        self.assertEqual(world["top_developers"][-1]["login"], "user-30")
 
     def test_select_country_batch_prioritizes_failed_countries_for_retry(self):
         batch, next_country, cycle_completed = select_country_batch(

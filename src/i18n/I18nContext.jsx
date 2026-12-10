@@ -58,7 +58,7 @@ export function I18nProvider({ children, initialLang }) {
       setLang,
       locale,
       t: (key, params) => interpolate(dictionary[key] ?? translations.en[key] ?? key, params),
-      formatNumber: (n) => numberFormat.format(n || 0)
+      formatNumber: (n) => n == null ? '—' : numberFormat.format(n)
     };
   }, [lang, setLang]);
 

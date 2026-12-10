@@ -4,8 +4,9 @@ Social networks read Open Graph tags without running JavaScript, so a single
 index.html cannot show a different preview per developer. This script runs after
 `vite build` and writes, for every login in the dataset:
 
-    dist/share/<login>/index.html          OG/Twitter tags for that developer, then redirects to the app
+    dist/share/<login>/index.html          Crawlable profile with Open Graph and X tags
     dist/share/<login>/card-<hash>.jpg     1200x630 preview with content-hashed name so social crawlers refresh
+    dist/sitemap.xml                      Canonical URLs for the homepage and profiles
 
 Usage (repo root):  python scripts/build_share_pages.py [dataset.json] [out_dir]
 Needs Pillow. Avatars are downloaded when reachable; otherwise initials are drawn.
@@ -15,10 +16,14 @@ import html
 import io
 import json
 import os
+import re
 import sys
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from functools import lru_cache
+from xml.etree import ElementTree as ET
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -31,6 +36,14 @@ WHITE = (250, 250, 250)
 GRAY = (161, 161, 170)
 GREEN = (46, 160, 67)
 WORLD_KEY = "World"
+GITHUB_LOGIN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,38}")
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+METRICS = (
+    ("Contributions", "live_contributions"),
+    ("Public commits", "estimated_commits"),
+    ("Stars", "stars_received"),
+    ("Followers", "followers"),
+)
 
 
 @lru_cache(maxsize=None)
@@ -72,7 +85,7 @@ def compact(n):
 
 
 def pick_entries(dataset):
-    """Maps login -> {'dev', 'key', 'rank', 'name', 'world_rank'}.
+    """Selects one profile per GitHub login, retaining its published spelling.
 
     The country list wins over World so the card reads "#3 in Colombia"; World
     is only used for developers whose country has no list of its own.
@@ -83,27 +96,33 @@ def pick_entries(dataset):
         if key == WORLD_KEY:
             continue
         for dev in entry.get("top_developers", []):
-            login = dev.get("login")
-            if not login:
+            login = dev.get("login", "")
+            if not isinstance(login, str) or not GITHUB_LOGIN.fullmatch(login):
                 continue
-            current = picked.get(login)
+            current = picked.get(login.lower())
             if current is None or dev.get("rank", 10**9) < current["dev"].get("rank", 10**9):
-                picked[login] = {"dev": dev, "key": key, "name": entry.get("name") or key, "world_rank": None}
+                picked[login.lower()] = {
+                    "dev": dev,
+                    "key": key,
+                    "name": entry.get("name") or key,
+                    "world_rank": None,
+                    "last_updated": entry.get("last_updated"),
+                }
     for dev in countries.get(WORLD_KEY, {}).get("top_developers", []):
-        login = dev.get("login")
-        if not login:
+        login = dev.get("login", "")
+        if not isinstance(login, str) or not GITHUB_LOGIN.fullmatch(login):
             continue
-        if login in picked:
-            picked[login]["world_rank"] = dev.get("rank")
+        if login.lower() in picked:
+            picked[login.lower()]["world_rank"] = dev.get("rank")
         else:
-            picked[login] = {"dev": dev, "key": WORLD_KEY, "name": "Worldwide", "world_rank": dev.get("rank")}
-    return picked
+            picked[login.lower()] = {"dev": dev, "key": WORLD_KEY, "name": "Worldwide", "world_rank": dev.get("rank")}
+    return {entry["dev"]["login"]: entry for entry in picked.values()}
 
 
 def headline(entry):
     dev = entry["dev"]
-    label = safe_text(dev.get("name") or dev["login"], dev["login"])
-    place = f"#{dev.get('rank', '?')} {'Worldwide' if entry['key'] == WORLD_KEY else 'in ' + safe_text(entry['name'], entry['key'])}"
+    label = " ".join((dev.get("name") or dev["login"]).split()) or dev["login"]
+    place = f"#{dev.get('rank', '?')} {'Worldwide' if entry['key'] == WORLD_KEY else 'in ' + entry['name']}"
     return label, place
 
 
@@ -132,6 +151,8 @@ def circle(img, size):
 def render_card(entry, avatar=None):
     dev = entry["dev"]
     name, place = headline(entry)
+    name = safe_text(name, dev["login"])
+    place = safe_text(place)
     img = Image.new("RGB", (W, H), BLACK)
     d = ImageDraw.Draw(img)
 
@@ -159,17 +180,11 @@ def render_card(entry, avatar=None):
         d.text((text_x, 318), f"#{entry['world_rank']} in the global top", font=font(28, bold=False), fill=GRAY)
 
     # Stats
-    stats = (
-        ("Contributions", dev.get("live_contributions")),
-        ("Commits", dev.get("estimated_commits")),
-        ("Stars", dev.get("stars_received")),
-        ("Followers", dev.get("followers")),
-    )
     box_w, gap, y0 = 245, 20, 380
-    for i, (label, value) in enumerate(stats):
+    for i, (label, key) in enumerate(METRICS):
         x = 80 + i * (box_w + gap)
         d.rounded_rectangle((x, y0, x + box_w, y0 + 120), radius=18, fill=PANEL, outline=BORDER, width=2)
-        d.text((x + 24, y0 + 22), compact(value), font=font(46), fill=WHITE)
+        d.text((x + 24, y0 + 22), compact(dev.get(key)), font=font(46), fill=WHITE)
         d.text((x + 24, y0 + 84), label, font=font(22, bold=False), fill=GRAY)
 
     # Languages + footer
@@ -179,43 +194,51 @@ def render_card(entry, avatar=None):
     return img
 
 
-def card_filename(entry):
-    """Content-hashed JPEG name so social crawlers never pair fresh OG text with a stale cached card."""
-    dev = entry["dev"]
-    payload = {
-        "key": entry["key"],
-        "name": entry.get("name"),
-        "world_rank": entry.get("world_rank"),
-        "rank": dev.get("rank"),
-        "login": dev.get("login"),
-        "display_name": dev.get("name"),
-        "avatar_url": dev.get("avatar_url"),
-        "live_contributions": dev.get("live_contributions"),
-        "estimated_commits": dev.get("estimated_commits"),
-        "stars_received": dev.get("stars_received"),
-        "followers": dev.get("followers"),
-        "languages": (dev.get("languages") or [])[:4],
-    }
-    digest = hashlib.sha256(
-        json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    ).hexdigest()[:10]
-    return f"card-{digest}.jpg"
+def encode_card(entry, avatar):
+    output = io.BytesIO()
+    render_card(entry, avatar).save(output, format="JPEG", quality=75, optimize=True, progressive=True, subsampling=2)
+    return output.getvalue()
 
 
-def page_html(entry):
+def share_page_url(login):
+    return f"{SITE}share/{urllib.parse.quote(login, safe='')}/"
+
+
+def snapshot_label(timestamp):
+    if not isinstance(timestamp, str):
+        return ""
+    try:
+        date = datetime.fromisoformat(timestamp)
+    except ValueError:
+        return ""
+    return f'<p>Profile data synced on <time datetime="{date.isoformat()}">{date.date().isoformat()}</time>.</p>'
+
+
+def page_html(entry, card_name):
     dev = entry["dev"]
     name, place = headline(entry)
     login = dev["login"]
-    quoted = urllib.request.quote(login, safe="")
-    page_url = f"{SITE}share/{quoted}/"
-    image_url = f"{page_url}{card_filename(entry)}"
-    app_url = f"{SITE}?country={urllib.request.quote(entry['key'], safe='')}&dev={quoted}"
+    page_url = share_page_url(login)
+    image_url = f"{page_url}{card_name}"
+    app_url = f"{SITE}?{urllib.parse.urlencode({'country': entry['key'], 'dev': login})}"
+    github_url = f"https://github.com/{urllib.parse.quote(login, safe='')}"
     title = f"{name} (@{login}) - {place} | GitTop"
     desc = (
         f"{place} on GitTop: {compact(dev.get('live_contributions'))} contributions, "
-        f"{compact(dev.get('estimated_commits'))} commits, {compact(dev.get('stars_received'))} stars."
+        f"{compact(dev.get('estimated_commits'))} public commits in the last year, "
+        f"{compact(dev.get('stars_received'))} stars."
     )
     e = html.escape
+    image_alt = f"GitTop ranking card for @{login} ({place})"
+    bio = " ".join((dev.get("bio") or "").split())
+    bio_html = f"<p>{e(bio)}</p>" if bio else ""
+    languages = ", ".join(dev.get("languages") or [])
+    languages_html = f"<p>Languages: {e(languages)}</p>" if languages else ""
+    metric_html = []
+    for label, key in METRICS:
+        value = dev.get(key)
+        formatted = f"{value:,}" if value is not None else "—"
+        metric_html.append(f"<div><dt>{label}</dt><dd>{formatted}</dd></div>")
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -224,7 +247,9 @@ def page_html(entry):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{e(page_url)}">
+<link rel="icon" type="image/svg+xml" href="{SITE}favicon.svg">
 <meta property="og:type" content="profile">
+<meta property="profile:username" content="{e(login)}">
 <meta property="og:site_name" content="GitTop">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
@@ -233,39 +258,69 @@ def page_html(entry):
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="{W}">
 <meta property="og:image:height" content="{H}">
+<meta property="og:image:alt" content="{e(image_alt)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{e(title)}">
 <meta name="twitter:description" content="{e(desc)}">
 <meta name="twitter:image" content="{e(image_url)}">
-<meta http-equiv="refresh" content="0; url={e(app_url)}">
-<script>location.replace({json.dumps(app_url)});</script>
+<meta name="twitter:image:alt" content="{e(image_alt)}">
+<style>
+  :root {{ color-scheme: dark; background: #09090b; color: #fafafa; font-family: system-ui, sans-serif; }}
+  main {{ max-width: 44rem; margin: 3rem auto; padding: 0 1.25rem; overflow-wrap: anywhere; }}
+  a {{ color: #86efac; }}
+  h1 {{ margin: 1.5rem 0 .25rem; }}
+  dl {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }}
+  dl div {{ background: #18181b; border-radius: .75rem; padding: 1rem; }}
+  dd {{ margin: .25rem 0 0; font-size: 1.25rem; font-weight: 700; }}
+  p {{ line-height: 1.5; }}
+</style>
 </head>
-<body style="font-family:system-ui,sans-serif;background:#09090b;color:#fafafa;padding:2rem">
-<p>{e(title)}</p>
-<p><a style="color:#2ea043" href="{e(app_url)}">Open in GitTop</a></p>
+<body>
+<main>
+<nav aria-label="Site"><a href="{SITE}">GitTop leaderboard</a></nav>
+<h1>{e(name)} <small>(@{e(login)})</small></h1>
+<p>{e(place)} on GitTop</p>
+{bio_html}
+<dl>{''.join(metric_html)}</dl>
+<p>Contributions and public commits cover the last year.</p>
+{snapshot_label(entry.get('last_updated'))}
+{languages_html}
+<p><a href="{e(app_url)}">Open in GitTop</a> · <a href="{e(github_url)}">View GitHub profile</a></p>
+</main>
 </body>
 </html>
 """
+
+
+def write_sitemap(out_dir, entries):
+    sitemap = ET.Element("urlset", xmlns=SITEMAP_NS)
+    for url in [SITE, *(share_page_url(login) for login in sorted(entries, key=str.lower))]:
+        ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = url
+    ET.indent(sitemap)
+    ET.ElementTree(sitemap).write(os.path.join(out_dir, "sitemap.xml"), encoding="utf-8", xml_declaration=True)
 
 
 def build(dataset_path, out_dir, download=True):
     with open(dataset_path, encoding="utf-8") as fh:
         dataset = json.load(fh)
     entries = pick_entries(dataset)
+    os.makedirs(out_dir, exist_ok=True)
 
     def work(item):
         login, entry = item
         avatar = fetch_avatar(entry["dev"].get("avatar_url")) if download else None
         folder = os.path.join(out_dir, "share", login)
         os.makedirs(folder, exist_ok=True)
-        render_card(entry, avatar).save(
-            os.path.join(folder, card_filename(entry)), quality=75, optimize=True, progressive=True, subsampling=2
-        )
+        jpeg = encode_card(entry, avatar)
+        card_name = f"card-{hashlib.sha256(jpeg).hexdigest()[:16]}.jpg"
+        with open(os.path.join(folder, card_name), "wb") as fh:
+            fh.write(jpeg)
         with open(os.path.join(folder, "index.html"), "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(page_html(entry))
+            fh.write(page_html(entry, card_name))
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         list(pool.map(work, entries.items()))
+    write_sitemap(out_dir, entries)
     return len(entries)
 
 

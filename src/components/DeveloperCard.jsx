@@ -27,7 +27,7 @@ function DeveloperCard({
     public_repos = 0,
     followers = 0,
     estimated_commits = 0,
-    live_contributions = 0,
+    live_contributions,
     stars_received = 0,
     languages = []
   } = developer;
@@ -36,11 +36,17 @@ function DeveloperCard({
   const cleanedName = cleanText(name || login);
 
   const displayLanguages = languages && languages.length > 0 ? languages : ['OpenSource'];
+  const profileUrl = buildShareUrl(login);
+
+  const handleOpenProfile = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    onOpenModal(developer);
+  };
 
   const handleShareLink = async (e) => {
     e.stopPropagation();
-    const url = buildShareUrl(login);
-    const ok = await copyText(url);
+    const ok = await copyText(profileUrl);
     if (onNotify) {
       onNotify(ok ? t('toast.linkCopied', { login }) : t('toast.copyFailed'), ok ? 'success' : 'info');
     }
@@ -148,7 +154,7 @@ function DeveloperCard({
               <Activity className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> {t('metric.contributions')}
             </span>
             <strong className="text-base font-mono text-emerald-600 dark:text-emerald-400 font-bold mt-0.5">
-              {formatNumber(live_contributions || estimated_commits)}
+              {formatNumber(live_contributions)}
             </strong>
           </div>
 
@@ -209,8 +215,9 @@ function DeveloperCard({
 
       {/* Card Action Buttons */}
       <div className="flex items-center gap-2 pt-3 border-t border-neutral-200 dark:border-neutral-800 mt-auto">
-        <button
-          onClick={() => onOpenModal(developer)}
+        <a
+          href={profileUrl}
+          onClick={handleOpenProfile}
           aria-label={t('card.viewStatsAria', { name: cleanedName })}
           className="flex-1 min-h-10 py-2 bg-black hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black text-xs font-semibold rounded-xl transition-all text-center shadow-2xs cursor-pointer active:scale-[0.98] flex items-center justify-center"
         >
@@ -218,7 +225,7 @@ function DeveloperCard({
             <Activity className="w-3.5 h-3.5 text-emerald-400 dark:text-emerald-600" />
             <span>{t('card.viewStats')}</span>
           </span>
-        </button>
+        </a>
 
         {/* Direct Share Link */}
         <button
