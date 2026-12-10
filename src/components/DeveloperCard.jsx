@@ -137,7 +137,7 @@ function DeveloperCard({
         {/* Full Bio Box */}
         <div className="mb-3.5 min-h-[60px] flex items-center bg-neutral-50 dark:bg-neutral-800/50 px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800">
           {cleanedBio ? (
-            <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed w-full font-normal">
+            <p className="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed w-full wrap-anywhere font-normal">
               "{cleanedBio}"
             </p>
           ) : (

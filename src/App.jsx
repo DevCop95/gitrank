@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import Navbar from './components/Navbar';
 import SyncStatusBadge from './components/SyncStatusBadge';
 import CountrySelector from './components/CountrySelector';
@@ -66,6 +66,22 @@ export default function App() {
   // Compare Mode State
   const [compareList, setCompareList] = useState([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+  const isDialogOpen = Boolean(selectedDeveloper) || (isCompareModalOpen && compareList.length === 2);
+  useLayoutEffect(() => {
+    if (!isDialogOpen) return;
+
+    const root = document.documentElement;
+    const scrollTop = window.scrollY;
+    root.style.setProperty('--dialog-scroll-offset', `${-scrollTop}px`);
+    root.classList.add('dialog-open');
+
+    return () => {
+      root.classList.remove('dialog-open');
+      root.style.removeProperty('--dialog-scroll-offset');
+      if (window.scrollY !== scrollTop) window.scrollTo(0, scrollTop);
+    };
+  }, [isDialogOpen]);
+
   const compareRef = useRef(compareList);
   useEffect(() => {
     compareRef.current = compareList;

@@ -13,32 +13,33 @@ export default function CompareDock({
   if (!compareList || compareList.length === 0) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-full max-w-xl px-4 animate-slide-up">
-      <div className="bg-black/90 dark:bg-neutral-900/90 backdrop-blur-md text-white border border-neutral-800 rounded-2xl p-3 sm:p-3.5 shadow-2xl flex items-center justify-between gap-3">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] inset-x-0 z-40 mx-auto w-full max-w-xl px-3 sm:px-4 animate-slide-up">
+      <div className="bg-black/90 dark:bg-neutral-900/90 backdrop-blur-md text-white border border-neutral-800 rounded-2xl p-2.5 sm:p-3.5 shadow-2xl flex items-center justify-between gap-2 sm:gap-3">
 
         {/* Left info & Avatars */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="p-2 bg-neutral-800 rounded-xl text-white shrink-0">
+          <div className="hidden sm:block p-2 bg-neutral-800 rounded-xl text-white shrink-0">
             <Swords className="w-4 h-4" />
           </div>
 
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             {compareList.map((dev) => (
               <div
                 key={dev.login}
-                className="flex items-center gap-1.5 bg-neutral-900 dark:bg-neutral-800 border border-neutral-800 rounded-xl pl-1 pr-1 py-1 shrink-0"
+                className="flex min-w-0 items-center gap-0.5 sm:gap-1.5 bg-neutral-900 dark:bg-neutral-800 border border-neutral-800 rounded-xl px-1 py-1"
+                title={`@${dev.login}`}
               >
                 <img
                   src={dev.avatar_url}
                   alt=""
-                  className="w-6 h-6 rounded-lg object-cover"
+                  className="w-5 h-5 sm:w-6 sm:h-6 shrink-0 rounded-lg object-cover"
                 />
-                <span className="text-xs font-mono font-medium truncate max-w-[80px] sm:max-w-[110px]">
+                <span className="hidden min-[400px]:block min-w-0 max-w-[110px] text-xs font-mono font-medium truncate">
                   @{dev.login}
                 </span>
                 <button
                   onClick={() => onRemoveFromCompare(dev.login)}
-                  className="text-neutral-400 hover:text-white p-1.5 rounded transition-colors cursor-pointer"
+                  className="shrink-0 text-neutral-400 hover:text-white p-1.5 rounded transition-colors cursor-pointer"
                   aria-label={t('dock.remove', { login: dev.login })}
                 >
                   <X className="w-3 h-3" />

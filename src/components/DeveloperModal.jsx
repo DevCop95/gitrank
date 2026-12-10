@@ -41,17 +41,12 @@ export default function DeveloperModal({
   const [imgError, setImgError] = useState(false);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
     };
 
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
   useFocusTrap(dialogRef);
@@ -79,21 +74,21 @@ export default function DeveloperModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-x-0 top-0 z-50 h-dvh flex items-end sm:items-center justify-center pt-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
         ref={dialogRef}
-        className="relative w-full max-w-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[94vh] sm:max-h-[90vh]"
+        className="relative w-full max-w-2xl min-w-0 h-[94dvh] sm:h-auto bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[90dvh]"
         role="dialog"
         aria-modal="true"
         aria-labelledby="developer-modal-title"
       >
 
         {/* Header Drawer Bar */}
-        <div className="flex items-start justify-between gap-3 p-3.5 sm:p-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60">
+        <div className="flex shrink-0 items-start justify-between gap-2 sm:gap-3 p-3 sm:p-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60">
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative shrink-0">
               <img
@@ -113,16 +108,16 @@ export default function DeveloperModal({
               <h2 id="developer-modal-title" className="text-sm sm:text-base font-bold text-neutral-900 dark:text-white leading-snug truncate">
                 <span>{cleanedName}</span>
               </h2>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-neutral-500 dark:text-neutral-400 font-mono">@{login}</span>
-                <span className="px-2 py-0.2 bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-[10px] sm:text-xs font-mono rounded font-medium">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                <span className="max-w-full truncate text-xs text-neutral-500 dark:text-neutral-400 font-mono">@{login}</span>
+                <span className="max-w-full truncate px-2 py-0.2 bg-neutral-200 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-[10px] sm:text-xs font-mono rounded font-medium">
                   {t('modal.rankIn', { rank, country })}
                 </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {/* Save Bookmark */}
             <button
               onClick={() => onToggleFavorite && onToggleFavorite(developer)}
@@ -175,7 +170,7 @@ export default function DeveloperModal({
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex items-center gap-2 px-3.5 sm:px-5 pt-2.5 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
+        <div className="flex shrink-0 items-center gap-2 px-3.5 sm:px-5 pt-2.5 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900">
           <button
             onClick={() => setActiveTab('stats')}
             className={`pb-2 px-2 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 cursor-pointer ${
@@ -202,7 +197,7 @@ export default function DeveloperModal({
         </div>
 
         {/* Scrollable Body Content */}
-        <div className="p-3.5 sm:p-5 overflow-y-auto space-y-4">
+        <div key={activeTab} className="flex-1 sm:flex-initial min-h-0 min-w-0 p-3.5 sm:p-5 overflow-y-auto overscroll-contain wrap-anywhere space-y-4">
 
           {activeTab === 'stats' ? (
             <>
@@ -211,13 +206,13 @@ export default function DeveloperModal({
                 {cleanedLocation && (
                   <div className="flex items-start gap-1.5 font-medium min-w-0">
                     <MapPin className="w-4 h-4 text-neutral-400 shrink-0" />
-                    <span className="break-words">{cleanedLocation}</span>
+                    <span className="min-w-0">{cleanedLocation}</span>
                   </div>
                 )}
                 {cleanedCompany && (
                   <div className="flex items-start gap-1.5 font-medium min-w-0">
                     <Building className="w-4 h-4 text-neutral-400 shrink-0" />
-                    <span className="break-words">{cleanedCompany}</span>
+                    <span className="min-w-0">{cleanedCompany}</span>
                   </div>
                 )}
                 {blog && (
@@ -350,7 +345,7 @@ export default function DeveloperModal({
         </div>
 
         {/* Footer Action Buttons */}
-        <div className="p-3.5 sm:p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
+        <div className="shrink-0 px-3.5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400 font-mono font-medium">
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>{t('modal.verified')}</span>

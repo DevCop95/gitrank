@@ -180,9 +180,11 @@ describe('App', () => {
     expect(new URL(profile.href).pathname).toBe('/share/alice/');
     fireEvent.click(profile);
     expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(document.documentElement.classList.contains('dialog-open')).toBe(true);
 
     fireEvent.keyDown(window, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.documentElement.classList.contains('dialog-open')).toBe(false);
   });
 
   it('preserves ?country and ?dev deep-links under StrictMode and selects the requested country entry', async () => {

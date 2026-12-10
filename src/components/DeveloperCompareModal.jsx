@@ -9,17 +9,12 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
   const dialogRef = useRef(null);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
     };
 
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
   useFocusTrap(dialogRef);
@@ -75,7 +70,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-x-0 top-0 z-50 h-dvh flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-fade-in"
       onPointerDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -85,11 +80,11 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="compare-modal-title"
-        className="relative w-full max-w-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
+        className="relative w-full max-w-3xl min-w-0 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-full sm:max-h-[92dvh]"
       >
 
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60">
+        <div className="flex shrink-0 items-center justify-between gap-2 p-3 sm:p-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60">
           <div className="flex items-center gap-2">
             <div className="p-2 bg-neutral-200 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-100 rounded-xl">
               <Swords className="w-5 h-5" />
@@ -109,7 +104,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
 
           <button
             onClick={onClose}
-            className="p-2 text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700 transition-all shadow-2xs cursor-pointer"
+            className="shrink-0 p-2 text-neutral-500 hover:text-black dark:text-neutral-400 dark:hover:text-white bg-white dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700 transition-all shadow-2xs cursor-pointer"
             aria-label={t('compare.close')}
           >
             <X className="w-5 h-5" />
@@ -117,7 +112,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
         </div>
 
         {/* Modal Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-6">
+        <div className="min-h-0 min-w-0 p-3 sm:p-6 overflow-y-auto overscroll-contain wrap-anywhere space-y-6">
 
           {/* Dual Profile Matchup Cards */}
           <div className="grid grid-cols-2 gap-3 sm:gap-6 relative">
@@ -142,7 +137,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white truncate max-w-full">
                 {cleanText(devA.name || devA.login)}
               </h3>
-              <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">@{devA.login}</p>
+              <p className="max-w-full text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">@{devA.login}</p>
             </div>
 
             {/* VS Badge Center */}
@@ -170,7 +165,7 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white truncate max-w-full">
                 {cleanText(devB.name || devB.login)}
               </h3>
-              <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">@{devB.login}</p>
+              <p className="max-w-full text-xs font-mono text-neutral-500 dark:text-neutral-400 truncate">@{devB.login}</p>
             </div>
 
           </div>
@@ -295,25 +290,25 @@ export default function DeveloperCompareModal({ devA, devB, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 flex items-center justify-between gap-3">
+        <div className="shrink-0 p-3 sm:p-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 grid grid-cols-2 items-stretch gap-2 sm:gap-3 wrap-anywhere">
           <a
             href={devA.html_url || `https://github.com/${devA.login}`}
             target="_blank"
             rel="noreferrer"
-            className="flex-1 min-h-10 px-3 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 text-xs font-semibold rounded-xl transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-w-0 min-h-10 px-2 sm:px-3 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 text-xs font-semibold rounded-xl transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span>{t('compare.visit', { login: devA.login })}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
 
           <a
             href={devB.html_url || `https://github.com/${devB.login}`}
             target="_blank"
             rel="noreferrer"
-            className="flex-1 min-h-10 px-3 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 text-xs font-semibold rounded-xl transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-w-0 min-h-10 px-2 sm:px-3 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-900 dark:text-neutral-100 text-xs font-semibold rounded-xl transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <span>{t('compare.visit', { login: devB.login })}</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
           </a>
         </div>
 

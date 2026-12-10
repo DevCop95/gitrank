@@ -139,7 +139,7 @@ export default function BadgeGenerator({ developer, onNotify }) {
             </button>
           </div>
 
-          <pre className="text-[11px] font-mono bg-white dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 overflow-x-auto select-all">
+          <pre className="text-[11px] font-mono bg-white dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-800 dark:text-neutral-200 whitespace-pre-wrap wrap-anywhere select-all">
             {markdownSnippet}
           </pre>
         </div>
@@ -161,7 +161,7 @@ export default function BadgeGenerator({ developer, onNotify }) {
             </button>
           </div>
 
-          <div className="text-[11px] font-mono bg-white dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 truncate select-all">
+          <div className="text-[11px] font-mono bg-white dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 wrap-anywhere select-all">
             {shareUrl}
           </div>
         </div>

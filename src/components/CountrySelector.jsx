@@ -70,7 +70,7 @@ export default function CountrySelector({ selectedCountry, onSelectCountry }) {
   // Focus the search box on desktop only; on touch it would pop the keyboard over the list
   useEffect(() => {
     if (dropdownOpen && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      searchInputRef.current?.focus();
+      searchInputRef.current?.focus({ preventScroll: true });
     }
   }, [dropdownOpen]);
 
@@ -169,6 +169,8 @@ export default function CountrySelector({ selectedCountry, onSelectCountry }) {
           </div>
         </div>
 
+        {dropdownOpen && <div aria-hidden="true" className="fixed inset-0 z-40 touch-none bg-black/30 lg:hidden" />}
+
         {/* Dropdown Selector Button */}
         <div className="relative w-full sm:w-auto" ref={dropdownRef}>
           <button
@@ -186,10 +188,10 @@ export default function CountrySelector({ selectedCountry, onSelectCountry }) {
 
           {/* Full Country Dropdown Drawer */}
           {dropdownOpen && (
-            <div className="absolute left-0 sm:left-auto right-0 top-full mt-2 w-full sm:w-88 max-w-[calc(100vw-2rem)] bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-xl z-50 p-3 max-h-[min(26rem,calc(100dvh-10rem))] overflow-y-auto overscroll-contain">
+            <div className="fixed inset-x-3 top-3 z-50 max-h-[min(26rem,calc(100dvh-1.5rem))] overflow-y-auto overscroll-contain bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl shadow-xl p-3 lg:absolute lg:inset-x-auto lg:right-0 lg:top-full lg:mt-2 lg:w-88 lg:max-h-[min(26rem,calc(100dvh-10rem))]">
 
               {/* Region Tabs inside Dropdown */}
-              <div className="flex items-center gap-1 overflow-x-auto pb-2 mb-2.5 border-b border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap lg:flex-nowrap items-center gap-1 lg:overflow-x-auto pb-2 mb-2.5 border-b border-neutral-200 dark:border-neutral-800">
                 {REGIONS.map((reg) => (
                   <button
                     key={reg}

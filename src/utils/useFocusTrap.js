@@ -17,10 +17,10 @@ export function useFocusTrap(ref) {
       [...container.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null || el === document.activeElement);
 
     const initial = focusables()[0];
-    if (initial) initial.focus();
+    if (initial) initial.focus({ preventScroll: true });
     else {
       container.setAttribute('tabindex', '-1');
-      container.focus();
+      container.focus({ preventScroll: true });
     }
 
     const handleKeyDown = (event) => {
@@ -44,7 +44,9 @@ export function useFocusTrap(ref) {
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function') previouslyFocused.focus();
+      if (previouslyFocused?.isConnected && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus({ preventScroll: true });
+      }
     };
   }, [ref]);
 }
